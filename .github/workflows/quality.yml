@@ -1,0 +1,28 @@
+name: Quality checks
+on:
+  pull_request:
+  push:
+    branches:
+      - broddy/quality-20261227
+permissions:
+  contents: read
+jobs:
+  offline-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "streamlit>=1.38,<2"
+      - run: python -m unittest -v
+      - run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          app=AppTest.from_file("dlproject.py").run(timeout=30)
+          assert not app.exception
+          app.button[0].click().run(timeout=30)
+          assert not app.exception
+          assert any("queen" in message.value for message in app.success)
+          PY
